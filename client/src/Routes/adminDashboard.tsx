@@ -60,7 +60,9 @@ export default function AdminDashboard(): ReactElement {
     }
 
     const grouped = STATUS_SECTIONS.reduce<Record<string, Order[]>>((acc, { key }) => {
-        acc[key] = (orders ?? []).filter((o) => o.status === key);
+        acc[key] = (orders ?? [])
+            .filter((o) => o.status === key)
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         return acc;
     }, {});
 
