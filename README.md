@@ -151,7 +151,7 @@ Stripe can't reach `localhost` directly, so order status updates (deposit/final 
 
 ```bash
 stripe login   # once, links the CLI to your Stripe account
-stripe listen --events checkout.session.completed,charge.refund.updated --forward-to localhost:8080/api/stripe/webhook
+stripe listen --events checkout.session.completed,refund.created,refund.updated --forward-to localhost:8080/api/stripe/webhook
 ```
 
 Copy the `whsec_...` secret it prints into `STRIPE_WEBHOOK_SECRET` in your `.env`, then restart the backend so it picks up the new value. Keep `stripe listen` running for the duration of a test — it forwards events in real time and only sees them if it's up when the payment completes. Also make sure `STRIPE_API_KEY` is a test-mode key (`sk_test_...`), since the CLI operates in test mode.

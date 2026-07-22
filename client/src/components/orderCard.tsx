@@ -368,15 +368,22 @@ export default function OrderCard({ order, token, onUpdate }: OrderCardProps): R
                 ))}
               </div>
             )}
+            {isUrgent && (
+              <p className="order-card-urgent-notice">
+                Less than a week away — full payment required
+              </p>
+            )}
             <div className="order-card-deposit-summary">
               <div className="order-card-deposit-row">
                 <span>Order Total</span>
                 <span>${grandTotal.toFixed(2)}</span>
               </div>
-              <div className="order-card-deposit-row order-card-deposit-row--highlight">
-                <span>40% Deposit</span>
-                <span>${depositDisplay.toFixed(2)}</span>
-              </div>
+              {!isUrgent && (
+                <div className="order-card-deposit-row order-card-deposit-row--highlight">
+                  <span>40% Deposit</span>
+                  <span>${depositDisplay.toFixed(2)}</span>
+                </div>
+              )}
             </div>
             <button
               className="btn-accept"

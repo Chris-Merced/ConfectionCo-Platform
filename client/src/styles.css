@@ -1327,6 +1327,17 @@ input[type="file"].form-input {
     margin: 0;
 }
 
+.order-card-urgent-notice {
+    background: #fdf2f4;
+    border: 1px solid #f0b8c2;
+    border-radius: var(--radius-sm);
+    color: #9b3a50;
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 0.55rem 0.8rem;
+    margin: 0;
+}
+
 .order-card-url-box {
     margin-top: 0.75rem;
     display: flex;

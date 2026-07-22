@@ -358,12 +358,16 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
 
-        if (order.getStatus() != OrderStatus.IN_PROGRESS && order.getStatus() != OrderStatus.AWAITING_FINAL_PAYMENT) {
-            throw new IllegalStateException("Final payment link can only be generated for IN_PROGRESS or AWAITING_FINAL_PAYMENT orders.");
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.IN_PROGRESS
+                && order.getStatus() != OrderStatus.AWAITING_FINAL_PAYMENT) {
+            throw new IllegalStateException("Final payment link can only be generated for PENDING, IN_PROGRESS, or AWAITING_FINAL_PAYMENT orders.");
         }
 
         order.setStatus(OrderStatus.AWAITING_FINAL_PAYMENT);
         order.setFinalPaymentAmount(amount);
+        if (order.getTotalAmount() == null) {
+            order.setTotalAmount(amount);
+        }
 
         long amountInCents = amount.multiply(BigDecimal.valueOf(100)).longValue();
         Session session = stripeService.createFinalPaymentCheckout(orderId, amountInCents, order.getEmail());
@@ -450,7 +454,7 @@ public class OrderService {
                 handleStripeCheckoutCompleted(Long.valueOf(orderId));
             }
 
-            case "charge.refund.updated" -> {
+            case "refund.created", "refund.updated" -> {
                 com.fasterxml.jackson.databind.JsonNode dataObject;
                 try {
                     dataObject = objectMapper.readTree(rawPayload).path("data").path("object");
