@@ -184,7 +184,7 @@ class OrderServiceTest {
         assertDoesNotThrow(() -> orderService.refundOrder(1L, new BigDecimal("70.00")));
     }
 
-    // --- handleStripeEvent: charge.refund.updated ---
+    // --- handleStripeEvent: refund.updated ---
 
     @Test
     void handleStripeEvent_refundSucceeded_setsRefundedAndDeletesPhotos() throws Exception {
@@ -198,7 +198,7 @@ class OrderServiceTest {
                 {"data":{"object":{"id":"re_test123","status":"succeeded"}}}
                 """;
 
-        orderService.handleStripeEvent("charge.refund.updated", "evt_refund_success", payload);
+        orderService.handleStripeEvent("refund.updated", "evt_refund_success", payload);
 
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());
@@ -219,7 +219,7 @@ class OrderServiceTest {
                 {"data":{"object":{"id":"re_test123","status":"failed"}}}
                 """;
 
-        orderService.handleStripeEvent("charge.refund.updated", "evt_refund_failed", payload);
+        orderService.handleStripeEvent("refund.updated", "evt_refund_failed", payload);
 
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());
@@ -237,7 +237,7 @@ class OrderServiceTest {
                 {"data":{"object":{"id":"re_unknown","status":"succeeded"}}}
                 """;
 
-        orderService.handleStripeEvent("charge.refund.updated", "evt_refund_unknown", payload);
+        orderService.handleStripeEvent("refund.updated", "evt_refund_unknown", payload);
 
         verify(orderRepository, never()).save(any());
     }
