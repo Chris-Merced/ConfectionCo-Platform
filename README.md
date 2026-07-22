@@ -145,6 +145,17 @@ cd server
 
 The Webpack dev server proxies `/api/*` to `http://localhost:8080`, so no CORS configuration is needed during development.
 
+**Stripe webhooks (local dev):**
+
+Stripe can't reach `localhost` directly, so order status updates (deposit/final payment received, refunds) won't fire locally without the [Stripe CLI](https://stripe.com/docs/stripe-cli) forwarding events to your backend:
+
+```bash
+stripe login   # once, links the CLI to your Stripe account
+stripe listen --events checkout.session.completed,charge.refund.updated --forward-to localhost:8080/api/stripe/webhook
+```
+
+Copy the `whsec_...` secret it prints into `STRIPE_WEBHOOK_SECRET` in your `.env`, then restart the backend so it picks up the new value. Keep `stripe listen` running for the duration of a test — it forwards events in real time and only sees them if it's up when the payment completes. Also make sure `STRIPE_API_KEY` is a test-mode key (`sk_test_...`), since the CLI operates in test mode.
+
 ### Production Build
 
 ```bash
