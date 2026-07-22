@@ -55,6 +55,9 @@ public class OrderCustomItem {
     @Column(name = "color_preference")
     private String colorPreference;
 
+    @Column(name = "feeds_count")
+    private Integer feedsCount;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "pie_style_id")
     private PieStyleOption pieStyle;
@@ -93,6 +96,8 @@ public class OrderCustomItem {
     public void setButtercream(ButtercreamOption buttercream) { this.buttercream = buttercream; }
     public String getColorPreference() { return colorPreference; }
     public void setColorPreference(String colorPreference) { this.colorPreference = colorPreference; }
+    public Integer getFeedsCount() { return feedsCount; }
+    public void setFeedsCount(Integer feedsCount) { this.feedsCount = feedsCount; }
     public PieStyleOption getPieStyle() { return pieStyle; }
     public void setPieStyle(PieStyleOption pieStyle) { this.pieStyle = pieStyle; }
     public boolean isGlutenFree() { return glutenFree; }

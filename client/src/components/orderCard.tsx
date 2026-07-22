@@ -25,6 +25,7 @@ interface OrderCustomItem {
   pieStyleName: string | null;
   glutenFree: boolean;
   cheesecakeCrustName: string | null;
+  feedsCount: number | null;
   comments: string | null;
   photoUrls: string[];
 }
@@ -239,6 +240,7 @@ export default function OrderCard({ order, token, onUpdate }: OrderCardProps): R
                   <span>Crust: {item.cheesecakeCrustName}{item.glutenFree ? " (GF)" : ""}</span>
                 )}
                 {!item.cheesecakeCrustName && item.glutenFree && <span>Gluten Free</span>}
+                {item.feedsCount && <span>Feeds: {item.feedsCount}</span>}
                 {item.colorPreference && <span>Color: {item.colorPreference}</span>}
                 {item.comments && <span style={{ fontStyle: "italic" }}>Notes: {item.comments}</span>}
               </div>

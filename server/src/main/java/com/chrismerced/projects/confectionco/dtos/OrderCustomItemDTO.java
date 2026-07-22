@@ -20,6 +20,7 @@ public class OrderCustomItemDTO {
     private String pieStyleName;
     private boolean glutenFree;
     private String cheesecakeCrustName;
+    private Integer feedsCount;
     private int quantity;
     private String comments;
     private List<String> photoUrls;
@@ -37,6 +38,7 @@ public class OrderCustomItemDTO {
         this.pieStyleName = item.getPieStyle() != null ? item.getPieStyle().getName() : null;
         this.glutenFree = item.isGlutenFree();
         this.cheesecakeCrustName = item.getCheesecakeCrust() != null ? item.getCheesecakeCrust().getName() : null;
+        this.feedsCount = item.getFeedsCount();
         this.quantity = item.getQuantity();
         this.comments = item.getComments();
         this.photoUrls = item.getPhotos().stream()
@@ -56,6 +58,7 @@ public class OrderCustomItemDTO {
     public String getPieStyleName() { return pieStyleName; }
     public boolean isGlutenFree() { return glutenFree; }
     public String getCheesecakeCrustName() { return cheesecakeCrustName; }
+    public Integer getFeedsCount() { return feedsCount; }
     public int getQuantity() { return quantity; }
     public String getComments() { return comments; }
     public List<String> getPhotoUrls() { return photoUrls; }

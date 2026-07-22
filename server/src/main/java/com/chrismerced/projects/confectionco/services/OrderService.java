@@ -194,6 +194,7 @@ public class OrderService {
         item.setQuantity(Math.max(1, req.getQuantity()));
         item.setGlutenFree(req.isGlutenFree());
         item.setColorPreference(InputSanitizer.stripHtml(req.getColorPreference()));
+        item.setFeedsCount(req.getFeedsCount());
         item.setComments(InputSanitizer.stripHtml(req.getComments()));
 
         if (req.getSizeId() != null)
@@ -220,6 +221,7 @@ public class OrderService {
             case "CAKE" -> {
                 if (req.getFlavorId() == null) throw new IllegalArgumentException("Cake requires a flavor.");
                 if (req.getButtercreamId() == null) throw new IllegalArgumentException("Cake requires a buttercream/frosting.");
+                if (req.getFeedsCount() == null) throw new IllegalArgumentException("Cake requires a number to feed.");
             }
             case "SURPRISE_ME" -> {
                 if (req.getFlavorId() == null) throw new IllegalArgumentException("Surprise Me requires a flavor.");

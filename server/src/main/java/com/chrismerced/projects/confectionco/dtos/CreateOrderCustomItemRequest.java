@@ -1,5 +1,6 @@
 package com.chrismerced.projects.confectionco.dtos;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,6 +27,10 @@ public class CreateOrderCustomItemRequest {
     private boolean glutenFree;
     private Long cheesecakeCrustId;
 
+    @Min(1)
+    @Max(100)
+    private Integer feedsCount;
+
     @Size(max = 2000)
     private String comments;
 
@@ -51,6 +56,8 @@ public class CreateOrderCustomItemRequest {
     public void setGlutenFree(boolean glutenFree) { this.glutenFree = glutenFree; }
     public Long getCheesecakeCrustId() { return cheesecakeCrustId; }
     public void setCheesecakeCrustId(Long cheesecakeCrustId) { this.cheesecakeCrustId = cheesecakeCrustId; }
+    public Integer getFeedsCount() { return feedsCount; }
+    public void setFeedsCount(Integer feedsCount) { this.feedsCount = feedsCount; }
     public String getComments() { return comments; }
     public void setComments(String comments) { this.comments = comments; }
 }

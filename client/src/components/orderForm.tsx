@@ -30,6 +30,7 @@ interface CartItem {
     glutenFree:         boolean;
     cheesecakeCrustId:  number | null;
     cheesecakeCrustName: string;
+    feedsCount:         number | null;
     comments:           string;
     photos:             File[];
 }
@@ -54,6 +55,7 @@ const BLANK_ITEM: CartItem = {
     pieStyleId: null, pieStyleName: "",
     glutenFree: false,
     cheesecakeCrustId: null, cheesecakeCrustName: "",
+    feedsCount: null,
     comments: "",
     photos: [],
 };
@@ -140,7 +142,7 @@ function ItemBuilder({
 
     function validate(): string {
         const t = item.itemType;
-        if (t === "CAKE")                         { if (!item.flavorId) return "Cake requires a flavor."; if (!item.buttercreamId) return "Cake requires a buttercream / frosting."; }
+        if (t === "CAKE")                         { if (!item.flavorId) return "Cake requires a flavor."; if (!item.buttercreamId) return "Cake requires a buttercream / frosting."; if (!item.feedsCount) return "Cake requires a number to feed."; }
         if (t === "SURPRISE_ME")                  { if (!item.flavorId) return "Surprise Me requires a flavor."; }
         if (t === "PIE_CLASSIC" || t === "PIE_CUSTARD") { if (!item.sizeId) return "Pie size unavailable — please try again."; if (!item.flavorId) return "Pie requires a flavor."; if (!item.pieStyleId) return "Pie requires a style."; }
         if (t === "CHEESECAKE")                   { if (!item.sizeId) return "Cheesecake requires a size."; if (!item.flavorId) return "Cheesecake requires a flavor."; if (!item.cheesecakeCrustId) return "Cheesecake requires a crust."; }
@@ -189,6 +191,15 @@ function ItemBuilder({
                     <select className="form-input" value={item.buttercreamId ?? ""} onChange={e => pickOption(buttercreams, +e.target.value, "buttercreamId", "buttercreamName")}>
                         <option value="">Select a frosting</option>
                         {buttercreams.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                </div>
+                <div className="form-field">
+                    <label className="form-label">Number to Feed <span className="form-required">*</span></label>
+                    <select className="form-input" value={item.feedsCount ?? ""} onChange={e => set("feedsCount", e.target.value ? +e.target.value : null)}>
+                        <option value="">Select number of people</option>
+                        {Array.from({ length: 100 }, (_, i) => i + 1).map(n => (
+                            <option key={n} value={n}>{n}</option>
+                        ))}
                     </select>
                 </div>
             </>}
@@ -314,6 +325,7 @@ function CartItemSummary({ item, index, onRemove }: { item: CartItem; index: num
     if (item.buttercreamName)    lines.push(`Frosting: ${item.buttercreamName}`);
     if (item.pieStyleName)       lines.push(`Style: ${item.pieStyleName}`);
     if (item.cheesecakeCrustName) lines.push(`Crust: ${item.cheesecakeCrustName}`);
+    if (item.feedsCount)         lines.push(`Feeds: ${item.feedsCount}`);
     if (item.sizeLabel)          lines.push(item.sizePrice != null ? `${item.sizeLabel} · $${item.sizePrice.toFixed(2)}` : item.sizeLabel);
     if (item.colorPreference)    lines.push(`Color: ${item.colorPreference}`);
     if (item.glutenFree)         lines.push("Gluten Free");
@@ -434,6 +446,7 @@ export default function OrderForm(): ReactElement {
                 pieStyleId:         item.pieStyleId,
                 glutenFree:         item.glutenFree,
                 cheesecakeCrustId:  item.cheesecakeCrustId,
+                feedsCount:         item.feedsCount,
                 comments:           item.comments || null,
             })),
             fixedItems: fixedProducts
