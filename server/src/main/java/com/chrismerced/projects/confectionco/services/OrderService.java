@@ -479,7 +479,7 @@ public class OrderService {
     private void handleStripeRefundUpdated(String refundId, String refundStatus, Long amountInCents) {
         Order order = orderRepository.findByStripeRefundId(refundId).orElse(null);
         if (order == null) {
-            log.warn("charge.refund.updated for unknown refund id: {}", refundId);
+            log.warn("refund.updated for unknown refund id: {}", refundId);
             return;
         }
         if ("succeeded".equals(refundStatus)) {
