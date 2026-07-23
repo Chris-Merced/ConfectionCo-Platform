@@ -12,7 +12,7 @@ import com.resend.services.emails.model.CreateEmailOptions;
 public class ResendEmailService implements EmailService {
 
     private final Resend resend;
-    private final String from = "no-reply@confectioncobakery.com";
+    private final String from = "Confection Co. Bakery <no-reply@confectioncobakery.com>";
 
     ResendEmailService(@Value("${RESEND_API_KEY}") String apiKey) {
         this.resend = new Resend(apiKey);
