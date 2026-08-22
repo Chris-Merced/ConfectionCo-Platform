@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import OrderCard, { type Order } from "../components/orderCard";
 import OptionsManager from "../components/optionsManager";
+import AuditLog from "../components/auditLog";
 
 const STATUS_SECTIONS: { key: string; label: string; collapsible?: boolean }[] = [
     { key: "PENDING", label: "Pending Review" },
@@ -78,6 +79,7 @@ export default function AdminDashboard(): ReactElement {
 
             <div className="admin-body">
                 <OptionsManager token={token} />
+                <AuditLog token={token} />
                 {ordersLoading && <p className="admin-status-msg">Loading orders...</p>}
                 {ordersError && <p className="admin-error">Failed to load orders.</p>}
 

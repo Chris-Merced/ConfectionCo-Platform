@@ -1511,6 +1511,54 @@ input[type="file"].form-input {
     }
 }
 
+.audit-log-body {
+    margin-top: 0.75rem;
+    animation: omFadeIn 0.15s ease;
+}
+
+.audit-log-list {
+    max-height: 320px;
+}
+
+.audit-log-item {
+    justify-content: flex-start;
+    gap: 0.65rem;
+}
+
+.audit-log-message {
+    flex: 1;
+}
+
+.audit-log-timestamp {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.audit-severity-badge {
+    border-radius: 12px;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+}
+
+.audit-severity-info {
+    background: var(--surface-alt);
+    color: var(--brown);
+}
+
+.audit-severity-warning {
+    background: #fdf0d5;
+    color: #9a6b12;
+}
+
+.audit-severity-error {
+    background: #fbe4e9;
+    color: #9b3a50;
+}
+
 /* ── Story / Meet the Baker ──────────────────────────────────── */
 .story-section {
     background: var(--surface);
