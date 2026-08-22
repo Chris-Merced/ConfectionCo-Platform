@@ -234,6 +234,28 @@ class OrderServiceTest {
     }
 
     @Test
+    void handleStripeEvent_chargeRefundUpdated_matchesSameHandlerAsRefundUpdated() throws Exception {
+        // Stripe's actual account-level event destination sends "charge.refund.updated"
+        // (the legacy charge-scoped refund event), not "refund.updated" (the standalone
+        // Refund-object event). Both must route to the same handler.
+        Order order = new Order();
+        order.setSmsConsent(true);
+        order.getPhotoUrls().add("photo-key-1");
+        when(orderRepository.findByStripeRefundId("re_test123")).thenReturn(Optional.of(order));
+        when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        String payload = """
+                {"data":{"object":{"id":"re_test123","status":"succeeded"}}}
+                """;
+
+        orderService.handleStripeEvent("charge.refund.updated", "evt_charge_refund_success", payload);
+
+        ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(captor.capture());
+        assertEquals(OrderStatus.REFUNDED, captor.getValue().getStatus());
+    }
+
+    @Test
     void handleStripeEvent_refundUpdated_unknownRefundId_doesNotSave() throws Exception {
         when(orderRepository.findByStripeRefundId("re_unknown")).thenReturn(Optional.empty());
         when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);

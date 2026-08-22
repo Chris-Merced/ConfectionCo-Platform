@@ -485,7 +485,7 @@ public class OrderService {
                         expiredOrderId, eventId, "Stripe checkout session expired for order " + expiredOrderId, null);
             }
 
-            case "refund.created", "refund.updated" -> {
+            case "refund.created", "refund.updated", "charge.refund.updated" -> {
                 com.fasterxml.jackson.databind.JsonNode dataObject;
                 try {
                     dataObject = objectMapper.readTree(rawPayload).path("data").path("object");
