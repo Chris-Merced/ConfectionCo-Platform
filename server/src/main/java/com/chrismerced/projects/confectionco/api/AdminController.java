@@ -28,6 +28,8 @@ import com.chrismerced.projects.confectionco.dtos.OrderDTO;
 import com.chrismerced.projects.confectionco.dtos.OrderFixedItemDTO;
 import com.chrismerced.projects.confectionco.dtos.SendReceiptRequest;
 import com.chrismerced.projects.confectionco.exceptions.ResourceNotFoundException;
+import com.chrismerced.projects.confectionco.model.AuditEventType;
+import com.chrismerced.projects.confectionco.model.AuditSeverity;
 import com.chrismerced.projects.confectionco.model.Order;
 import com.chrismerced.projects.confectionco.model.OrderCustomItem;
 import com.chrismerced.projects.confectionco.model.OrderStatus;
@@ -35,6 +37,7 @@ import com.chrismerced.projects.confectionco.repository.OrderCustomItemRepositor
 import com.chrismerced.projects.confectionco.repository.OrderFixedItemRepository;
 import com.chrismerced.projects.confectionco.repository.OrderItemPhotoRepository;
 import com.chrismerced.projects.confectionco.repository.OrderRepository;
+import com.chrismerced.projects.confectionco.services.AuditLogService;
 import com.chrismerced.projects.confectionco.services.EmailService;
 import com.chrismerced.projects.confectionco.services.OrderService;
 import com.chrismerced.projects.confectionco.services.S3Service;
@@ -62,12 +65,14 @@ public class AdminController {
     private final OrderCustomItemRepository customItemRepository;
     private final OrderFixedItemRepository fixedItemRepository;
     private final OrderItemPhotoRepository itemPhotoRepository;
+    private final AuditLogService auditLogService;
 
     AdminController(OrderRepository orderRepository, OrderService orderService,
             StripeService stripeService, EmailService emailService, S3Service s3Service,
             OrderCustomItemRepository customItemRepository,
             OrderFixedItemRepository fixedItemRepository,
-            OrderItemPhotoRepository itemPhotoRepository) {
+            OrderItemPhotoRepository itemPhotoRepository,
+            AuditLogService auditLogService) {
         this.orderRepository = orderRepository;
         this.orderService = orderService;
         this.stripeService = stripeService;
@@ -76,6 +81,7 @@ public class AdminController {
         this.customItemRepository = customItemRepository;
         this.fixedItemRepository = fixedItemRepository;
         this.itemPhotoRepository = itemPhotoRepository;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/orders")
@@ -171,6 +177,8 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (com.stripe.exception.StripeException e) {
+            auditLogService.record(AuditEventType.STRIPE_REFUND_FAILED, AuditSeverity.ERROR,
+                    id, null, "Refund failed for order " + id, e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             log.error("Failed to process refund for order {}", id, e);
@@ -263,6 +271,8 @@ public class AdminController {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             log.error("Failed to generate deposit link for order {}", id, e);
+            auditLogService.record(AuditEventType.STRIPE_LINK_GENERATION_FAILED, AuditSeverity.ERROR,
+                    id, null, "Failed to generate deposit link for order " + id, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to generate deposit link");
         }
     }
@@ -280,6 +290,8 @@ public class AdminController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
+            auditLogService.record(AuditEventType.STRIPE_LINK_GENERATION_FAILED, AuditSeverity.ERROR,
+                    id, null, "Failed to generate final payment link for order " + id, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Failed to generate final payment link");
         }

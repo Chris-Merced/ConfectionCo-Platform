@@ -22,6 +22,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.chrismerced.projects.confectionco.dtos.CreateOrderRequest;
 import com.chrismerced.projects.confectionco.dtos.CreateOrderResponse;
+import com.chrismerced.projects.confectionco.model.AuditEventType;
+import com.chrismerced.projects.confectionco.model.AuditSeverity;
+import com.chrismerced.projects.confectionco.services.AuditLogService;
 import com.chrismerced.projects.confectionco.services.EmailService;
 import com.chrismerced.projects.confectionco.services.OrderService;
 import com.chrismerced.projects.confectionco.services.S3Service;
@@ -44,6 +47,7 @@ public class OrderController {
     private final S3Service s3Service;
     private final EmailService emailService;
     private final TextingService textingService;
+    private final AuditLogService auditLogService;
 
     private static final Logger log = LoggerFactory.getLogger(OrderController.class);
 
@@ -52,11 +56,13 @@ public class OrderController {
     private static final byte[] MAGIC_WEBP = {0x52, 0x49, 0x46, 0x46};
 
     OrderController(OrderService orderService, S3Service s3Service,
-                    EmailService emailService, TextingService textingService) {
+                    EmailService emailService, TextingService textingService,
+                    AuditLogService auditLogService) {
         this.orderService = orderService;
         this.s3Service = s3Service;
         this.emailService = emailService;
         this.textingService = textingService;
+        this.auditLogService = auditLogService;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -74,8 +80,15 @@ public class OrderController {
             response = orderService.createOrder(request);
         } catch (Exception e) {
             log.error("Order creation failed for {} ({}): {}", request.getCustomerName(), request.getEmail(), e.getMessage(), e);
+            auditLogService.record(AuditEventType.ORDER_SUBMISSION_FAILED, AuditSeverity.ERROR,
+                    null, null,
+                    "Order submission failed for " + request.getCustomerName() + " (" + request.getEmail() + ")",
+                    e.getMessage());
             throw e;
         }
+        auditLogService.record(AuditEventType.ORDER_SUBMISSION_SUCCEEDED, AuditSeverity.INFO,
+                response.getOrderId(), null,
+                "Order submitted by " + request.getCustomerName() + " (" + request.getEmail() + ")", null);
 
         try {
             emailService.sendOrderConfirmation(request.getEmail());

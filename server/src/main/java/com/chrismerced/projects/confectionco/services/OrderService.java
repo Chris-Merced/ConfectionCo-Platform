@@ -19,6 +19,8 @@ import com.chrismerced.projects.confectionco.dtos.CreateOrderCustomItemRequest;
 import com.chrismerced.projects.confectionco.dtos.CreateOrderRequest;
 import com.chrismerced.projects.confectionco.dtos.CreateOrderResponse;
 import com.chrismerced.projects.confectionco.exceptions.ResourceNotFoundException;
+import com.chrismerced.projects.confectionco.model.AuditEventType;
+import com.chrismerced.projects.confectionco.model.AuditSeverity;
 import com.chrismerced.projects.confectionco.model.ButtercreamOption;
 import com.chrismerced.projects.confectionco.model.CheesecakeCrustOption;
 import com.chrismerced.projects.confectionco.model.FillingOption;
@@ -70,6 +72,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final StripeService stripeService;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final EmailService emailService;
     private final TextingService textingService;
@@ -86,7 +89,8 @@ public class OrderService {
     private final ItemSizeRepository sizeRepo;
     private final FixedProductRepository fixedProductRepo;
 
-    OrderService(OrderRepository orderRepository, StripeService stripeService, ObjectMapper objectMapper,
+    OrderService(OrderRepository orderRepository, StripeService stripeService, AuditLogService auditLogService,
+            ObjectMapper objectMapper,
             EmailService emailService, TextingService textingService, S3Service s3Service,
             JdbcTemplate jdbcTemplate, OrderCustomItemRepository customItemRepository,
             OrderFixedItemRepository fixedItemRepository, OrderItemPhotoRepository itemPhotoRepository,
@@ -96,6 +100,7 @@ public class OrderService {
             FixedProductRepository fixedProductRepo) {
         this.orderRepository = orderRepository;
         this.stripeService = stripeService;
+        this.auditLogService = auditLogService;
         this.objectMapper = objectMapper;
         this.emailService = emailService;
         this.textingService = textingService;
@@ -454,6 +459,40 @@ public class OrderService {
                 handleStripeCheckoutCompleted(Long.valueOf(orderId));
             }
 
+            case "checkout.session.async_payment_failed" -> {
+                com.fasterxml.jackson.databind.JsonNode dataObject;
+                try {
+                    dataObject = objectMapper.readTree(rawPayload).path("data").path("object");
+                } catch (Exception e) {
+                    log.error("Failed to parse webhook payload for event {}", eventId, e);
+                    auditLogService.record(AuditEventType.STRIPE_WEBHOOK_PROCESSING_ERROR, AuditSeverity.ERROR,
+                            null, eventId, "Failed to parse " + eventType + " payload", e.getMessage());
+                    return;
+                }
+                String orderIdStr = dataObject.path("client_reference_id").asText(null);
+                Long failedOrderId = orderIdStr != null ? Long.valueOf(orderIdStr) : null;
+                log.warn("Stripe checkout payment failed for order {} (event {})", failedOrderId, eventId);
+                auditLogService.record(AuditEventType.STRIPE_CHECKOUT_FAILED, AuditSeverity.ERROR,
+                        failedOrderId, eventId, "Stripe checkout payment failed for order " + failedOrderId, null);
+            }
+
+            case "checkout.session.expired" -> {
+                com.fasterxml.jackson.databind.JsonNode dataObject;
+                try {
+                    dataObject = objectMapper.readTree(rawPayload).path("data").path("object");
+                } catch (Exception e) {
+                    log.error("Failed to parse webhook payload for event {}", eventId, e);
+                    auditLogService.record(AuditEventType.STRIPE_WEBHOOK_PROCESSING_ERROR, AuditSeverity.ERROR,
+                            null, eventId, "Failed to parse " + eventType + " payload", e.getMessage());
+                    return;
+                }
+                String orderIdStr = dataObject.path("client_reference_id").asText(null);
+                Long expiredOrderId = orderIdStr != null ? Long.valueOf(orderIdStr) : null;
+                log.info("Stripe checkout session expired for order {} (event {})", expiredOrderId, eventId);
+                auditLogService.record(AuditEventType.STRIPE_CHECKOUT_EXPIRED, AuditSeverity.WARNING,
+                        expiredOrderId, eventId, "Stripe checkout session expired for order " + expiredOrderId, null);
+            }
+
             case "refund.created", "refund.updated" -> {
                 com.fasterxml.jackson.databind.JsonNode dataObject;
                 try {
@@ -527,6 +566,8 @@ public class OrderService {
             order.setStripeRefundId(null);
             orderRepository.save(order);
             log.error("Refund {} failed for order {} — status reverted to PAID_IN_FULL", refundId, order.getId());
+            auditLogService.record(AuditEventType.STRIPE_REFUND_FAILED, AuditSeverity.ERROR,
+                    order.getId(), refundId, "Refund failed for order " + order.getId(), null);
         }
     }
 

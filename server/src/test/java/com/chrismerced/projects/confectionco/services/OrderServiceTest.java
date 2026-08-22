@@ -1,6 +1,8 @@
 package com.chrismerced.projects.confectionco.services;
 
 import com.chrismerced.projects.confectionco.exceptions.ResourceNotFoundException;
+import com.chrismerced.projects.confectionco.model.AuditEventType;
+import com.chrismerced.projects.confectionco.model.AuditSeverity;
 import com.chrismerced.projects.confectionco.model.Order;
 import com.chrismerced.projects.confectionco.model.OrderStatus;
 import com.chrismerced.projects.confectionco.repository.ButtercreamOptionRepository;
@@ -38,6 +40,7 @@ class OrderServiceTest {
 
     @Mock OrderRepository orderRepository;
     @Mock StripeService stripeService;
+    @Mock AuditLogService auditLogService;
     @Mock EmailService emailService;
     @Mock TextingService textingService;
     @Mock S3Service s3Service;
@@ -59,7 +62,7 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        orderService = new OrderService(orderRepository, stripeService, objectMapper,
+        orderService = new OrderService(orderRepository, stripeService, auditLogService, objectMapper,
                 emailService, textingService, s3Service, jdbcTemplate,
                 customItemRepository, fixedItemRepository, itemPhotoRepository,
                 flavorRepo, fillingRepo, buttercreamRepo, pieStyleRepo,
@@ -226,6 +229,8 @@ class OrderServiceTest {
         assertEquals(OrderStatus.PAID_IN_FULL, captor.getValue().getStatus());
         assertNull(captor.getValue().getStripeRefundId());
         verifyNoInteractions(s3Service, emailService, textingService);
+        verify(auditLogService).record(eq(AuditEventType.STRIPE_REFUND_FAILED), eq(AuditSeverity.ERROR),
+                any(), eq("re_test123"), any(), any());
     }
 
     @Test
@@ -284,5 +289,39 @@ class OrderServiceTest {
         verify(orderRepository).save(captor.capture());
         assertEquals(OrderStatus.PAID_IN_FULL, captor.getValue().getStatus());
         assertTrue(captor.getValue().isFullPaymentPaid());
+    }
+
+    // --- handleStripeEvent: checkout.session.async_payment_failed ---
+
+    @Test
+    void handleStripeEvent_checkoutPaymentFailed_recordsAuditEntryWithoutMutatingOrder() {
+        when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        String payload = """
+                {"data":{"object":{"client_reference_id":"1"}}}
+                """;
+
+        orderService.handleStripeEvent("checkout.session.async_payment_failed", "evt_payment_failed", payload);
+
+        verify(auditLogService).record(eq(AuditEventType.STRIPE_CHECKOUT_FAILED), eq(AuditSeverity.ERROR),
+                eq(1L), eq("evt_payment_failed"), any(), any());
+        verifyNoInteractions(orderRepository, emailService, textingService);
+    }
+
+    // --- handleStripeEvent: checkout.session.expired ---
+
+    @Test
+    void handleStripeEvent_checkoutExpired_recordsAuditEntryWithoutMutatingOrder() {
+        when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        String payload = """
+                {"data":{"object":{"client_reference_id":"1"}}}
+                """;
+
+        orderService.handleStripeEvent("checkout.session.expired", "evt_checkout_expired", payload);
+
+        verify(auditLogService).record(eq(AuditEventType.STRIPE_CHECKOUT_EXPIRED), eq(AuditSeverity.WARNING),
+                eq(1L), eq("evt_checkout_expired"), any(), any());
+        verifyNoInteractions(orderRepository, emailService, textingService);
     }
 }
