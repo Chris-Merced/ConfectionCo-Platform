@@ -35,7 +35,6 @@ import com.chrismerced.projects.confectionco.model.OrderCustomItem;
 import com.chrismerced.projects.confectionco.model.OrderStatus;
 import com.chrismerced.projects.confectionco.repository.OrderCustomItemRepository;
 import com.chrismerced.projects.confectionco.repository.OrderFixedItemRepository;
-import com.chrismerced.projects.confectionco.repository.OrderItemPhotoRepository;
 import com.chrismerced.projects.confectionco.repository.OrderRepository;
 import com.chrismerced.projects.confectionco.services.AuditLogService;
 import com.chrismerced.projects.confectionco.services.EmailService;
@@ -64,14 +63,12 @@ public class AdminController {
     private final S3Service s3Service;
     private final OrderCustomItemRepository customItemRepository;
     private final OrderFixedItemRepository fixedItemRepository;
-    private final OrderItemPhotoRepository itemPhotoRepository;
     private final AuditLogService auditLogService;
 
     AdminController(OrderRepository orderRepository, OrderService orderService,
             StripeService stripeService, EmailService emailService, S3Service s3Service,
             OrderCustomItemRepository customItemRepository,
             OrderFixedItemRepository fixedItemRepository,
-            OrderItemPhotoRepository itemPhotoRepository,
             AuditLogService auditLogService) {
         this.orderRepository = orderRepository;
         this.orderService = orderService;
@@ -80,7 +77,6 @@ public class AdminController {
         this.s3Service = s3Service;
         this.customItemRepository = customItemRepository;
         this.fixedItemRepository = fixedItemRepository;
-        this.itemPhotoRepository = itemPhotoRepository;
         this.auditLogService = auditLogService;
     }
 
